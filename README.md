@@ -40,6 +40,24 @@ Turndown also accepts DOM nodes as input (either element nodes, document nodes, 
 var markdown = turndownService.turndown(document.getElementById('content'))
 ```
 
+## GFM Output
+
+Turndown emits [GitHub Flavored Markdown](https://github.github.com/gfm/) by default:
+
+- **Tables** are converted to GFM pipe tables. Every cell is preserved,
+  including empty cells, and literal pipes (`|`) inside a cell are escaped.
+  The first row becomes the header and a delimiter row is emitted. Pipes in
+  nested tables are escaped so the surrounding table's columns stay intact.
+- **Code blocks** use fenced code fences (```` ``` ````) by default. The
+  language from a `language-*` class is kept on the opening fence, empty code
+  blocks still produce an opening and closing fence, and tabs plus indentation
+  are preserved verbatim. Set `codeBlockStyle` to `indented` for the legacy
+  four-space style.
+- **Lists** indent nested items by two spaces per level, keeping all nesting
+  levels distinguishable.
+- Underscores inside table cells are not escaped, so identifiers such as
+  `user_name` round-trip literally.
+
 ## Options
 
 Options can be passed in to the constructor on instantiation. For example:
@@ -53,7 +71,7 @@ var turndownService = new TurndownService({ option: 'value' })
 | `headingStyle`        | `setext` or `atx` | `setext`  |
 | `hr`                  | Any [Thematic break](http://spec.commonmark.org/0.27/#thematic-breaks) | `* * *` |
 | `bulletListMarker`    | `-`, `+`, or `*` | `*` |
-| `codeBlockStyle`      | `indented` or `fenced` | `indented` |
+| `codeBlockStyle`      | `indented` or `fenced` | `fenced` |
 | `fence`               | ` ``` ` or `~~~` | ` ``` ` |
 | `emDelimiter`         | `_` or `*` | `_` |
 | `strongDelimiter`     | `**` or `__` | `**` |

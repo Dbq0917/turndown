@@ -3,6 +3,8 @@ import { isBlock, isVoid, hasVoid, isMeaningfulWhenBlank, hasMeaningfulWhenBlank
 export default function Node (node, options) {
   node.isBlock = isBlock(node)
   node.isCode = node.nodeName === 'CODE' || node.parentNode.isCode
+  node.isTableCell = node.nodeName === 'TH' || node.nodeName === 'TD' ||
+    (node.parentNode && node.parentNode.isTableCell)
   node.isBlank = isBlank(node)
   node.flankingWhitespace = flankingWhitespace(node, options)
   return node
@@ -11,6 +13,7 @@ export default function Node (node, options) {
 function isBlank (node) {
   return (
     !isVoid(node) &&
+    node.nodeName !== 'PRE' &&
     !isMeaningfulWhenBlank(node) &&
     /^\s*$/i.test(node.textContent) &&
     !hasVoid(node) &&
@@ -19,8 +22,9 @@ function isBlank (node) {
 }
 
 function flankingWhitespace (node, options) {
+  const empty = { leading: '', trailing: '' }
   if (node.isBlock || (options.preformattedCode && node.isCode)) {
-    return { leading: '', trailing: '' }
+    return empty
   }
 
   const edges = edgeWhitespace(node.textContent)
@@ -39,14 +43,48 @@ function flankingWhitespace (node, options) {
 }
 
 function edgeWhitespace (string) {
-  const m = string.match(/^(([ \t\r\n]*)(\s*))(?:(?=\S)[\s\S]*\S)?((\s*?)([ \t\r\n]*))$/)
+  const isAsciiWhitespace = function (char) {
+    return char === ' ' || char === '\t' || char === '\r' || char === '\n'
+  }
+
+  // Linear scan equivalent of the original edge-whitespace regular expression:
+  // avoids allocating a match object for every non-block node in large documents.
+  let leadingAscii = 0
+  while (leadingAscii < string.length && isAsciiWhitespace(string.charAt(leadingAscii))) {
+    leadingAscii++
+  }
+
+  let leadingEnd = leadingAscii
+  while (leadingEnd < string.length && /\s/.test(string.charAt(leadingEnd))) {
+    leadingEnd++
+  }
+
+  let trailingAsciiStart = string.length
+  while (trailingAsciiStart > leadingEnd &&
+    isAsciiWhitespace(string.charAt(trailingAsciiStart - 1))) {
+    trailingAsciiStart--
+  }
+
+  let trailingStart = trailingAsciiStart
+  while (trailingStart > leadingEnd && /\s/.test(string.charAt(trailingStart - 1))) {
+    trailingStart--
+  }
+
+  const m = [
+    string.substring(0, leadingEnd), // leading
+    string.substring(0, leadingAscii), // leadingAscii
+    string.substring(leadingAscii, leadingEnd), // leadingNonAscii
+    string.substring(trailingStart), // trailing
+    string.substring(trailingStart, trailingAsciiStart), // trailingNonAscii
+    string.substring(trailingAsciiStart) // trailingAscii
+  ]
   return {
-    leading: m[1], // whole string for whitespace-only strings
-    leadingAscii: m[2],
-    leadingNonAscii: m[3],
-    trailing: m[4], // empty for whitespace-only strings
-    trailingNonAscii: m[5],
-    trailingAscii: m[6]
+    leading: m[0], // whole string for whitespace-only strings
+    leadingAscii: m[1],
+    leadingNonAscii: m[2],
+    trailing: m[3], // empty for whitespace-only strings
+    trailingNonAscii: m[4],
+    trailingAscii: m[5]
   }
 }
 

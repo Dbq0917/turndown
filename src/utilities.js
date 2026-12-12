@@ -61,8 +61,10 @@ export var blockElements = [
   'TFOOT', 'TH', 'THEAD', 'TR', 'UL'
 ]
 
+const blockElementSet = new Set(blockElements)
+
 export function isBlock (node) {
-  return is(node, blockElements)
+  return blockElementSet.has(node.nodeName)
 }
 
 export var voidElements = [
@@ -70,8 +72,10 @@ export var voidElements = [
   'KEYGEN', 'LINK', 'META', 'PARAM', 'SOURCE', 'TRACK', 'WBR'
 ]
 
+const voidElementSet = new Set(voidElements)
+
 export function isVoid (node) {
-  return is(node, voidElements)
+  return voidElementSet.has(node.nodeName)
 }
 
 export function hasVoid (node) {
@@ -83,16 +87,14 @@ const meaningfulWhenBlankElements = [
   'AUDIO', 'VIDEO'
 ]
 
+const meaningfulWhenBlankSet = new Set(meaningfulWhenBlankElements)
+
 export function isMeaningfulWhenBlank (node) {
-  return is(node, meaningfulWhenBlankElements)
+  return meaningfulWhenBlankSet.has(node.nodeName)
 }
 
 export function hasMeaningfulWhenBlank (node) {
   return has(node, meaningfulWhenBlankElements)
-}
-
-function is (node, tagNames) {
-  return tagNames.indexOf(node.nodeName) >= 0
 }
 
 function has (node, tagNames) {
@@ -120,8 +122,9 @@ const markdownEscapes = [
   [/^(\d+)\. /g, '$1\\. ']
 ]
 
-export function escapeMarkdown (string) {
+export function escapeMarkdown (string, skipUnderscore) {
   return markdownEscapes.reduce(function (accumulator, escape) {
+    if (skipUnderscore && escape[0].source === '_') return accumulator
     return accumulator.replace(escape[0], escape[1])
   }, string)
 }

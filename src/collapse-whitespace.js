@@ -48,7 +48,11 @@ function collapseWhitespace (options) {
 
   while (node !== element) {
     if (node.nodeType === 3 || node.nodeType === 4) { // Node.TEXT_NODE or Node.CDATA_SECTION_NODE
-      let text = node.data.replace(/[ \r\n\t]+/g, ' ')
+      let text = node.data
+      // Skip the collapse regexp when the node has no collapsible whitespace.
+      if (/[ \r\n\t]/.test(text)) {
+        text = text.replace(/[ \r\n\t]+/g, ' ')
+      }
 
       if ((!prevText || / $/.test(prevText.data)) &&
           !keepLeadingWs && text[0] === ' ') {

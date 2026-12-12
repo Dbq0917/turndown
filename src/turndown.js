@@ -1,4 +1,5 @@
 import COMMONMARK_RULES from './commonmark-rules'
+import GFM_RULES from './gfm-rules'
 import Rules from './rules'
 import { escapeMarkdown, extend, trimLeadingNewlines, trimMatching, trimTrailingNewlines } from './utilities'
 import RootNode from './root-node'
@@ -9,11 +10,11 @@ export default function TurndownService (options) {
   if (!(this instanceof TurndownService)) return new TurndownService(options)
 
   const defaults = {
-    rules: COMMONMARK_RULES,
+    rules: Object.assign({}, GFM_RULES, COMMONMARK_RULES),
     headingStyle: 'setext',
     hr: '* * *',
     bulletListMarker: '*',
-    codeBlockStyle: 'indented',
+    codeBlockStyle: 'fenced',
     fence: '```',
     emDelimiter: '_',
     strongDelimiter: '**',
@@ -144,7 +145,9 @@ function process (parentNode) {
 
     let replacement = ''
     if (node.nodeType === 3) {
-      replacement = node.isCode ? node.nodeValue : self.escape(node.nodeValue)
+      replacement = node.isCode
+        ? node.nodeValue
+        : escapeMarkdown(node.nodeValue, node.isTableCell)
     } else if (node.nodeType === 1) {
       replacement = replacementForNode.call(self, node)
     }

@@ -61,12 +61,12 @@ rules.listItem = {
   filter: 'li',
 
   replacement: function (content, node, options) {
-    let prefix = options.bulletListMarker + '   '
+    let prefix = options.bulletListMarker + ' '
     const parent = node.parentNode
     if (parent.nodeName === 'OL') {
       const start = parent.getAttribute('start')
       const index = Array.prototype.indexOf.call(parent.children, node)
-      prefix = (start ? Number(start) + index : index + 1) + '.  '
+      prefix = (start ? Number(start) + index : index + 1) + '. '
     }
     const isParagraph = /\n$/.test(content)
     content = trimNewlines(content) + (isParagraph ? '\n' : '')
